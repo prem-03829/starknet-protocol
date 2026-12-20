@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">A.E.G.I.S. response network emblem</title>
+  <desc id="desc">Original shield containing connected response-network nodes.</desc>
+  <path d="M64 7 110 24v35c0 30-19 49-46 62C37 108 18 89 18 59V24z" fill="#0b1230" stroke="#7fc4ee" stroke-width="5" stroke-linejoin="miter"/>
+  <path d="M64 31v21M39 76l25-24 25 24M39 76h50" fill="none" stroke="#3f8fc4" stroke-width="4" stroke-linecap="square"/>
+  <circle cx="64" cy="31" r="8" fill="#ffe3b0"/>
+  <circle cx="39" cy="76" r="8" fill="#4caf6a" stroke="#0b1230" stroke-width="3"/>
+  <circle cx="89" cy="76" r="8" fill="#f08a1c" stroke="#0b1230" stroke-width="3"/>
+  <circle cx="64" cy="52" r="7" fill="#7fc4ee" stroke="#0b1230" stroke-width="3"/>
+</svg>

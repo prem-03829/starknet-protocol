@@ -1,0 +1,643 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #0b1230;
+  --navy-deep: #070c22;
+  --panel-blue: #3f8fc4;
+  --light-blue: #7fc4ee;
+  --orange: #f08a1c;
+  --cream: #ffe3b0;
+  --green: #4caf6a;
+  --red: #d33a3a;
+  --dark-border: #17234a;
+  --accent: #7fc4ee;
+  --accent-rgb: 127, 196, 238;
+  --pixel-frame-clip: polygon(
+    36px 0,
+    calc(100% - 36px) 0,
+    calc(100% - 36px) 6px,
+    calc(100% - 30px) 6px,
+    calc(100% - 30px) 12px,
+    calc(100% - 24px) 12px,
+    calc(100% - 24px) 18px,
+    calc(100% - 18px) 18px,
+    calc(100% - 18px) 24px,
+    calc(100% - 12px) 24px,
+    calc(100% - 12px) 30px,
+    calc(100% - 6px) 30px,
+    calc(100% - 6px) 36px,
+    100% 36px,
+    100% calc(100% - 36px),
+    calc(100% - 6px) calc(100% - 36px),
+    calc(100% - 6px) calc(100% - 30px),
+    calc(100% - 12px) calc(100% - 30px),
+    calc(100% - 12px) calc(100% - 24px),
+    calc(100% - 18px) calc(100% - 24px),
+    calc(100% - 18px) calc(100% - 18px),
+    calc(100% - 24px) calc(100% - 18px),
+    calc(100% - 24px) calc(100% - 12px),
+    calc(100% - 30px) calc(100% - 12px),
+    calc(100% - 30px) calc(100% - 6px),
+    calc(100% - 36px) calc(100% - 6px),
+    calc(100% - 36px) 100%,
+    36px 100%,
+    36px calc(100% - 6px),
+    30px calc(100% - 6px),
+    30px calc(100% - 12px),
+    24px calc(100% - 12px),
+    24px calc(100% - 18px),
+    18px calc(100% - 18px),
+    18px calc(100% - 24px),
+    12px calc(100% - 24px),
+    12px calc(100% - 30px),
+    6px calc(100% - 30px),
+    6px calc(100% - 36px),
+    0 calc(100% - 36px),
+    0 36px,
+    6px 36px,
+    6px 30px,
+    12px 30px,
+    12px 24px,
+    18px 24px,
+    18px 18px,
+    24px 18px,
+    24px 12px,
+    30px 12px,
+    30px 6px,
+    36px 6px
+  );
+}
+
+[data-theme="doom"] {
+  --navy: #081c14;
+  --navy-deep: #04110c;
+  --panel-blue: #2e8a5c;
+  --light-blue: #5fe09b;
+  --dark-border: #0e3322;
+  --accent: #5fe09b;
+  --accent-rgb: 95, 224, 155;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(180deg, #1b3b82 0%, #102459 48%, #091538 100%);
+  color: #ffffff;
+  font-family: "VT323", ui-monospace, monospace;
+  overflow-x: hidden;
+}
+
+.retro-backdrop {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+}
+
+@media (min-width: 1024px) {
+  .retro-backdrop {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+.title-plate-text {
+  font-size: clamp(0.62rem, 1.4vw, 0.92rem);
+}
+
+.title-plate-sub {
+  font-size: clamp(0.62rem, 1.2vw, 0.85rem);
+}
+
+.action-btn-text {
+  font-size: clamp(0.48rem, 0.9vw, 0.65rem);
+  line-height: 1.3;
+}
+
+.ticker-text {
+  font-size: clamp(0.48rem, 0.9vw, 0.6rem);
+}
+
+[data-theme="doom"] #root > div.retro-backdrop {
+  background: linear-gradient(180deg, #0d3a26 0%, #072417 48%, #04140d 100%);
+}
+
+.font-pixel {
+  font-family: "Press Start 2P", monospace;
+}
+
+.font-retro {
+  font-family: "VT323", ui-monospace, monospace;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Chunky pixel-stepped console frame bevels */
+.console-outer {
+  isolation: isolate;
+  background: transparent;
+  border: 4px solid transparent;
+}
+.console-outer::before,
+.console-outer::after,
+.console-inner::before,
+.console-inner::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--pixel-frame-clip);
+}
+.console-outer::before,
+.console-outer::after,
+.console-inner::before,
+.console-inner::after {
+  z-index: -1;
+}
+.console-outer::before {
+  inset: 0;
+  background: var(--dark-border);
+  filter:
+    drop-shadow(0 8px 0 #080d24)
+    drop-shadow(0 14px 12px rgba(0, 0, 0, 0.55));
+}
+.console-outer::after {
+  inset: 4px;
+  background: var(--panel-blue);
+  box-shadow:
+    inset 4px 4px 0 var(--light-blue),
+    inset -4px -4px 0 #265f8a;
+}
+
+.console-inner {
+  isolation: isolate;
+  background: transparent;
+  border: 4px solid transparent;
+  clip-path: var(--pixel-frame-clip);
+}
+.console-inner::before {
+  inset: 0;
+  background: var(--dark-border);
+}
+.console-inner::after {
+  inset: 4px;
+  background: var(--navy);
+  box-shadow: inset 0 0 0 2px #1c2c5c;
+}
+
+.screen-damage {
+  position: absolute;
+  inset: 4px;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.screen-damage__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.screen-damage__bleed {
+  opacity: 0;
+  animation: aegis-lcd-bleed-in 380ms ease-out forwards;
+}
+
+.screen-damage__halo {
+  opacity: 0.38;
+}
+
+.screen-damage__core {
+  opacity: 0.58;
+}
+
+.screen-damage__bleed--impact .screen-damage__halo {
+  opacity: 0.58;
+}
+
+.screen-damage__bleed--impact .screen-damage__core {
+  opacity: 0.9;
+}
+
+.screen-damage[data-phase="1"] .screen-damage__halo {
+  opacity: 0.42;
+}
+
+.screen-damage[data-phase="1"] .screen-damage__core {
+  opacity: 0.72;
+}
+
+.screen-damage[data-phase="1"] .screen-damage__bleed--impact .screen-damage__halo {
+  opacity: 0.55;
+}
+
+.screen-damage[data-phase="1"] .screen-damage__bleed--impact .screen-damage__core {
+  opacity: 0.9;
+}
+
+.screen-damage__fracture-edges path,
+.screen-damage__fracture-highlights path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: aegis-lcd-fracture-draw 520ms steps(20, end) forwards;
+}
+
+.screen-damage__fracture-edges path {
+  stroke: #07090e;
+  stroke-width: 1.8;
+  opacity: 0.82;
+  vector-effect: non-scaling-stroke;
+}
+
+.screen-damage__fracture-highlights path {
+  stroke: #c6d3e2;
+  stroke-width: 0.65;
+  opacity: 0.56;
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes aegis-lcd-bleed-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aegis-lcd-fracture-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-damage__bleed {
+    animation: none;
+    opacity: 1;
+  }
+
+  .screen-damage__fracture-edges path,
+  .screen-damage__fracture-highlights path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+.threat-warning-overlay {
+  position: absolute;
+  inset: 4px;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: rgba(91, 8, 17, 0);
+  pointer-events: none;
+  animation: aegis-emergency-flash 1750ms ease-out both;
+}
+
+.threat-warning-panel {
+  width: min(92%, 560px);
+  padding: clamp(14px, 3vw, 26px);
+  border: 4px solid #d33a3a;
+  background: rgba(26, 7, 12, 0.94);
+  box-shadow:
+    inset 0 0 0 3px #4c171d,
+    6px 6px 0 rgba(5, 8, 24, 0.88);
+  color: #ffe3b0;
+  text-align: center;
+  animation: aegis-emergency-panel 1750ms ease-out both;
+}
+
+.threat-warning-network {
+  color: #f08a1c;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(7px, 1.25vw, 10px);
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+.threat-warning-symbol {
+  display: block;
+  width: clamp(44px, 8vw, 60px);
+  height: auto;
+  margin: 12px auto 8px;
+  shape-rendering: crispEdges;
+}
+
+.threat-warning-title {
+  color: #ffe3b0;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(22px, 5vw, 38px);
+  line-height: 1.25;
+  text-shadow: 3px 3px 0 #6e161d;
+}
+
+.threat-warning-phase {
+  margin-top: 12px;
+  color: #f08a1c;
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(9px, 2vw, 14px);
+  line-height: 1.6;
+}
+
+.threat-warning-message {
+  margin-top: 8px;
+  color: #ffe3b0;
+  font-family: 'VT323', monospace;
+  font-size: clamp(18px, 3.2vw, 26px);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+
+@keyframes aegis-emergency-flash {
+  0% {
+    background-color: rgba(91, 8, 17, 0);
+  }
+  3% {
+    background-color: rgba(135, 14, 24, 0.54);
+  }
+  8% {
+    background-color: rgba(91, 8, 17, 0.16);
+  }
+  14% {
+    background-color: rgba(135, 14, 24, 0.34);
+  }
+  24% {
+    background-color: rgba(91, 8, 17, 0.14);
+  }
+  72% {
+    background-color: rgba(91, 8, 17, 0.12);
+  }
+  100% {
+    background-color: rgba(91, 8, 17, 0);
+  }
+}
+
+@keyframes aegis-emergency-panel {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  17% {
+    transform: scale(1.015);
+  }
+  76% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.99);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .threat-warning-overlay {
+    background-color: rgba(91, 8, 17, 0.18);
+    animation: none;
+  }
+
+  .threat-warning-panel {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+}
+
+/* Retro Pixel Buttons & Cards */
+.pixel-box {
+  background: var(--navy);
+  border: 3px solid var(--dark-border);
+  box-shadow:
+    inset 2px 2px 0 var(--panel-blue),
+    4px 4px 0 #060a1c;
+}
+
+.pixel-btn-cream {
+  background: var(--cream);
+  color: #17234a;
+  border: 3px solid #17234a;
+  box-shadow:
+    inset 2px 2px 0 #fff5df,
+    inset -2px -2px 0 #e5b86c,
+    4px 4px 0 #070b1e;
+  transition: transform 0.08s steps(2);
+}
+.pixel-btn-cream:hover {
+  background: #ffebc7;
+}
+.pixel-btn-cream:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 #fff5df,
+    2px 2px 0 #070b1e;
+}
+
+.pixel-btn-orange {
+  background: var(--orange);
+  color: #fff8ea;
+  border: 3px solid #17234a;
+  box-shadow:
+    inset 2px 2px 0 #ffb75e,
+    inset -2px -2px 0 #b85f0b,
+    4px 4px 0 #070b1e;
+  transition: transform 0.08s steps(2);
+}
+.pixel-btn-orange:hover {
+  background: #f8972c;
+}
+.pixel-btn-orange:active {
+  transform: translateY(2px);
+}
+
+.pixel-btn-green {
+  background: var(--green);
+  color: #ffffff;
+  border: 3px solid #17234a;
+  box-shadow:
+    inset 2px 2px 0 #7ae098,
+    inset -2px -2px 0 #2c7844,
+    3px 3px 0 #070b1e;
+}
+.pixel-btn-green:active {
+  transform: translateY(2px);
+}
+
+/* Custom Scrollbars */
+.hud-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--panel-blue) #070c22;
+}
+.hud-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.hud-scroll::-webkit-scrollbar-track {
+  background: #070c22;
+}
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: var(--panel-blue);
+  border: 1px solid var(--dark-border);
+}
+
+/* Ticker & Marker Bobbing */
+@keyframes ticker-scroll {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+.animate-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker-scroll 34s linear infinite;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes pixel-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-2px); }
+}
+.animate-pixel-bob {
+  animation: pixel-bob 1.6s steps(2, end) infinite;
+}
+
+/* Dark Retro Navy Map Styling (Zero API Key)
+ * Isolate Leaflet so its internal panes (z-index 200-1000) never escape above app UI.
+ */
+.leaflet-container {
+  background: #081029;
+  font-family: "VT323", monospace;
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 350;
+}
+.leaflet-pane {
+  z-index: 100;
+}
+.leaflet-tile-pane {
+  z-index: 110;
+}
+.leaflet-overlay-pane {
+  z-index: 120;
+}
+.leaflet-shadow-pane {
+  z-index: 130;
+}
+.leaflet-marker-pane {
+  z-index: 140;
+}
+.leaflet-tooltip-pane {
+  z-index: 150;
+}
+.leaflet-popup-pane {
+  z-index: 160;
+}
+.aegis-retro-tiles {
+  filter: invert(0.92) hue-rotate(196deg) saturate(1.35) brightness(0.92) contrast(1.06);
+}
+[data-theme="doom"] .aegis-retro-tiles {
+  filter: invert(0.92) hue-rotate(138deg) saturate(1.3) brightness(0.86) contrast(1.08);
+}
+.leaflet-control-attribution {
+  background: rgba(11, 18, 48, 0.85) !important;
+  color: #7fc4ee !important;
+  font-family: "VT323", monospace !important;
+  font-size: 12px !important;
+  border-top: 2px solid #17234a;
+  border-left: 2px solid #17234a;
+}
+.leaflet-control-attribution a {
+  color: #ffe3b0 !important;
+}
+.aegis-tooltip {
+  background: #0b1230 !important;
+  color: #ffe3b0 !important;
+  border: 2px solid #7fc4ee !important;
+  border-radius: 0 !important;
+  font-family: "VT323", monospace !important;
+  font-size: 15px !important;
+  padding: 2px 7px !important;
+  box-shadow: 3px 3px 0 #050818 !important;
+}
+.aegis-tooltip::before {
+  border-top-color: #7fc4ee !important;
+}
+.aegis-div-icon {
+  background: transparent;
+  border: none;
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -34;
+  }
+}
+.aegis-route-anim {
+  animation: dash-flow 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker,
+  .animate-pixel-bob,
+  .aegis-route-anim,
+  .term-cursor {
+    animation: none !important;
+  }
+}
+
+@keyframes term-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.term-cursor {
+  animation: term-blink 1s steps(1, end) infinite;
+}
+
+/* Semi-transparent Retro CRT Display Surface & Static Horizontal Scanlines */
+.crt-screen-surface {
+  background-color: rgba(11, 18, 48, 0.88);
+}
+[data-theme="doom"] .crt-screen-surface {
+  background-color: rgba(7, 22, 15, 0.9);
+}
+
+.crt-static-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.28) 0px,
+    rgba(0, 0, 0, 0.28) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  opacity: 0.45;
+}
