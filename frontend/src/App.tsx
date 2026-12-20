@@ -126,9 +126,26 @@ const getRegionalScope = (label: string): BroadcastScope => {
 
 export default function App() {
   const [booted, setBooted] = useState(false)
+  const [mapReady, setMapReady] = useState(false)
+  const [mapInitializationError, setMapInitializationError] = useState<string | null>(null)
+  const [mapMountKey, setMapMountKey] = useState(0)
   const [showWelcome, setShowWelcome] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [activePanel, setActivePanel] = useState<RetroPanelId>('map')
+  const handleBootComplete = useCallback(() => setBooted(true), [])
+  const handleMapReady = useCallback(() => {
+    setMapInitializationError(null)
+    setMapReady(true)
+  }, [])
+  const handleMapInitializationError = useCallback((error: Error) => {
+    setMapReady(false)
+    setMapInitializationError(error.message)
+  }, [])
+  const handleRetryMapInitialization = useCallback(() => {
+    setMapInitializationError(null)
+    setMapReady(false)
+    setMapMountKey((key) => key + 1)
+  }, [])
 
   const [categoryFilters, setCategoryFilters] = useState<CategoryFilterState>({
     safeZones: true,
@@ -1986,7 +2003,14 @@ export default function App() {
       className="retro-backdrop w-full flex flex-col items-center justify-between gap-2 overflow-x-hidden"
     >
       {/* Boot & Optional Welcome */}
-      {!booted && <BootSequence onComplete={() => setBooted(true)} />}
+      {!booted && (
+        <BootSequence
+          mapReady={mapReady}
+          mapError={mapInitializationError}
+          onComplete={handleBootComplete}
+          onRetry={handleRetryMapInitialization}
+        />
+      )}
       {booted && showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
 
       {/* Main Retro Blue Console Frame */}
@@ -2030,6 +2054,9 @@ export default function App() {
             aria-hidden={activePanel !== 'map'}
           >
             <TacticalMap
+              key={mapMountKey}
+              onMapReady={handleMapReady}
+              onMapInitError={handleMapInitializationError}
               threats={threats}
               shelters={shelters}
               safeZones={SAFE_ZONES}
@@ -2065,6 +2092,29 @@ export default function App() {
               onViewportChange={setMapViewport}
               selectedId={selectedMarker?.id ?? null}
             />
+
+            {mapInitializationError && (
+              <div
+                role="alert"
+                className="absolute inset-0 z-30 flex items-center justify-center bg-[#070c22]/95 p-4"
+              >
+                <div className="w-full max-w-md border-2 border-[#d33a3a] bg-[#0b1230] p-4 text-center shadow-[4px_4px_0_#060a1c]">
+                  <p className="font-pixel text-[9px] text-[#ff6b6b]">
+                    TACTICAL MAP INITIALIZATION FAILED
+                  </p>
+                  <p className="mt-2 break-words font-retro text-lg text-white">
+                    {mapInitializationError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleRetryMapInitialization}
+                    className="mt-3 border-2 border-[#3f8fc4] bg-[#0b1230] px-3 py-1 font-pixel text-[8px] text-[#ffe3b0] hover:border-[#ffe3b0]"
+                  >
+                    [RETRY MAP ENGINE]
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Sector Quick-Status Pill */}
             <div className="hidden md:flex absolute top-3 right-3 z-20 items-center gap-2 px-2.5 py-1 bg-[#0b1230] border-2 border-[#17234a] shadow-[3px_3px_0_#060a1c]">

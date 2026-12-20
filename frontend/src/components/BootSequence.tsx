@@ -1,224 +1,215 @@
-import React, { useEffect, useRef, useState } from 'react'
-import gsap from 'gsap'
-import { ArcReactor, AvengersLogo, DoomCrest, StarkLogo } from './BrandLogos'
+import React, { useEffect, useMemo, useState } from 'react'
 import { BRAND_ASSETS } from '../data/assets'
-import { ShieldAlert, SkipForward } from 'lucide-react'
 
 interface BootSequenceProps {
+  mapReady: boolean
+  mapError: string | null
   onComplete: () => void
+  onRetry: () => void
 }
 
-const BOOT_LOGS = [
-  { id: 1, tag: 'SYS', text: 'Initializing Stark Industries A.E.G.I.S. core v9.4...' },
-  { id: 2, tag: 'AI', text: 'F.R.I.D.A.Y. neural telemetry link established [99.98%]' },
-  { id: 3, tag: 'AUTH', text: 'Avengers Initiative emergency protocol verified' },
-  { id: 4, tag: 'SAT', text: 'Synchronizing 14 orbital arc-defense satellites...' },
-  { id: 5, tag: 'WARN', text: 'ANOMALY DETECTED: 94.8 TW arcane surge in Latveria', warn: true },
-  { id: 6, tag: 'LOCK', text: 'Project DOOM containment map ready. Handing over command.' },
+const STAGES = [
+  { tag: 'SYS', text: 'STARK INDUSTRIES SYSTEMS INITIALIZING' },
+  { tag: 'LINK', text: 'GLOBAL MAP SOURCE CONFIGURED // OPENSTREETMAP' },
+  { tag: 'MAP', text: 'LOADING TACTICAL MAP ENGINE' },
+  { tag: 'INTEL', text: 'THREAT INTELLIGENCE // LOCAL DEMO DATA' },
+  { tag: 'EVAC', text: 'EVACUATION NETWORK // SIMULATED DATA' },
 ]
 
-export const BootSequence: React.FC<BootSequenceProps> = ({ onComplete }) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const timelineRef = useRef<gsap.core.Timeline | null>(null)
-  const [progress, setProgress] = useState(0)
-  const [visibleLogs, setVisibleLogs] = useState<number>(0)
-  const [breachFlash, setBreachFlash] = useState(false)
+const SEGMENT_COUNT = 16
+
+const getReducedMotionPreference = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const ReactorIndicator: React.FC<{ progress: number; online: boolean; failed: boolean }> = ({
+  progress,
+  online,
+  failed,
+}) => {
+  const activeSegments = Math.ceil((progress / 100) * SEGMENT_COUNT)
+  const color = failed ? '#d33a3a' : online ? '#4caf6a' : '#7fc4ee'
+
+  return (
+    <svg
+      className="boot-reactor-indicator"
+      viewBox="0 0 100 100"
+      role="img"
+      aria-label={`System initialization ${progress}%`}
+    >
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#17234a" strokeWidth="1" />
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#3f8fc4" strokeOpacity=".35" strokeWidth="1" />
+      <g className="boot-reactor-rotor">
+        {Array.from({ length: SEGMENT_COUNT }, (_, index) => (
+          <path
+            key={index}
+            d="M50 5v8"
+            transform={`rotate(${(360 / SEGMENT_COUNT) * index} 50 50)`}
+            stroke={index < activeSegments ? color : '#17234a'}
+            strokeWidth="2.5"
+            strokeLinecap="square"
+          />
+        ))}
+      </g>
+      <circle cx="50" cy="50" r="29" fill="none" stroke="#3f8fc4" strokeWidth="1.5" />
+      <path
+        d="m50 31 16 9v20l-16 9-16-9V40z"
+        fill="#0b1230"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinejoin="miter"
+      />
+      <circle cx="50" cy="50" r="7" fill={color} fillOpacity={online ? '.9' : '.45'} />
+      <circle cx="50" cy="50" r="2" fill="#ffe3b0" />
+    </svg>
+  )
+}
+
+export const BootSequence: React.FC<BootSequenceProps> = ({
+  mapReady,
+  mapError,
+  onComplete,
+  onRetry,
+}) => {
+  const [leaving, setLeaving] = useState(false)
+  const progress = mapReady ? 100 : 80
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      const counter = { val: 0 }
-      const tl = gsap.timeline({
-        onComplete: () => {
-          onComplete()
-        },
-      })
-      timelineRef.current = tl
+    if (!mapReady) return
 
-      tl.from('.boot-brand', {
-        opacity: 0,
-        y: 18,
-        duration: 0.55,
-        stagger: 0.14,
-        ease: 'power3.out',
-      })
-        .from(
-          '.boot-reactor',
-          {
-            scale: 0.55,
-            opacity: 0,
-            duration: 0.7,
-            ease: 'back.out(1.4)',
-          },
-          '-=0.35',
-        )
-        .to(
-          counter,
-          {
-            val: 100,
-            duration: 3.1,
-            ease: 'power2.inOut',
-            onUpdate: () => {
-              const v = Math.round(counter.val)
-              setProgress(v)
-              setVisibleLogs(Math.min(BOOT_LOGS.length, Math.floor((v / 100) * (BOOT_LOGS.length + 0.5))))
-              if (v >= 72 && v <= 86) {
-                setBreachFlash(true)
-              } else {
-                setBreachFlash(false)
-              }
-            },
-          },
-          '-=0.15',
-        )
-        .to('.boot-breach-banner', {
-          opacity: 1,
-          scale: 1,
-          duration: 0.25,
-          ease: 'power2.out',
-        }, '-=0.95')
-        .to('.boot-breach-banner', {
-          opacity: 0,
-          duration: 0.25,
-        }, '-=0.45')
-        .to(containerRef.current, {
-          opacity: 0,
-          scale: 1.04,
-          duration: 0.55,
-          ease: 'power2.inOut',
-        })
-    }, containerRef)
+    setLeaving(true)
+    const transitionDuration = getReducedMotionPreference() ? 0 : 360
+    const timer = window.setTimeout(onComplete, transitionDuration)
+    return () => window.clearTimeout(timer)
+  }, [mapReady, onComplete])
 
-    return () => {
-      ctx.revert()
-    }
-  }, [onComplete])
-
-  const handleSkip = () => {
-    timelineRef.current?.kill()
-    if (containerRef.current) {
-      gsap.to(containerRef.current, {
-        opacity: 0,
-        duration: 0.25,
-        onComplete,
-      })
-    } else {
-      onComplete()
-    }
-  }
+  const stages = useMemo(
+    () =>
+      STAGES.map((stage, index) => {
+        if (index === 2) {
+          return {
+            ...stage,
+            status: mapError ? 'FAILED' : mapReady ? 'READY' : 'INITIALIZING',
+          }
+        }
+        return {
+          ...stage,
+          status: 'READY',
+        }
+      }),
+    [mapError, mapReady],
+  )
 
   return (
     <div
-      ref={containerRef}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden transition-colors duration-300 ${
-        breachFlash ? 'bg-[#04110b]' : 'bg-[#04070e]'
-      }`}
+      className={`boot-sequence ${leaving ? 'boot-sequence--leaving' : ''}`}
+      role="status"
+      aria-live="polite"
+      aria-label="A.E.G.I.S. system initialization"
     >
-      {/* Background radial grid & scanlines */}
-      <div
-        className="absolute inset-0 opacity-25 pointer-events-none"
-        style={{
-          backgroundImage: breachFlash
-            ? 'radial-gradient(circle at 50% 50%, rgba(0,255,136,0.22), transparent 55%)'
-            : 'radial-gradient(circle at 50% 50%, rgba(0,229,255,0.2), transparent 58%)',
-        }}
-      />
-      <div className="absolute inset-0 scanlines opacity-60" />
-      <div className="absolute inset-0 vignette" />
+      <div className="boot-sequence-grid" aria-hidden="true" />
+      <div className="boot-sequence-frame boot-sequence-frame--top" aria-hidden="true" />
+      <div className="boot-sequence-frame boot-sequence-frame--bottom" aria-hidden="true" />
 
-      {/* Top co-branding bar */}
-      <div className="boot-brand relative z-10 flex items-center gap-6 mb-8 px-6 py-2.5 hud-panel rounded-sm hud-corners">
-        <StarkLogo className={breachFlash ? 'text-emerald-400' : 'text-cyan-300'} />
-        <span className="h-6 w-px bg-white/15" />
-        <div className="flex items-center gap-2 text-amber-300/95">
-          <AvengersLogo className="w-6 h-6" />
-          <div className="flex flex-col leading-none">
-            <span className="font-display text-[11px] font-bold tracking-[0.22em]">AVENGERS</span>
-            <span className="font-mono-tech text-[8px] tracking-[0.26em] text-slate-400 mt-0.5">
-              INITIATIVE
-            </span>
-          </div>
-        </div>
-      </div>
+      <header className="boot-sequence-header">
+        <span>A.E.G.I.S. / SECURE STARTUP</span>
+        <span className="boot-sequence-mode">LOCAL DEMONSTRATION MODE</span>
+      </header>
 
-      {/* Central Arc Reactor ignition */}
-      <div className="boot-reactor relative z-10 flex flex-col items-center mb-7">
-        <ArcReactor size={138} doom={breachFlash} />
+      <main className="boot-sequence-main">
         <img
           src={BRAND_ASSETS.aegisWordmark.src}
           alt={BRAND_ASSETS.aegisWordmark.label}
-          className="mt-5 w-56 sm:w-[19rem] h-auto object-contain"
-          style={{
-            filter: breachFlash ? 'hue-rotate(70deg) saturate(1.3)' : undefined,
-          }}
+          className="boot-sequence-wordmark"
         />
-        <p className="font-mono-tech text-[10px] sm:text-xs tracking-[0.34em] text-slate-400 uppercase mt-2 text-center px-4">
-          Stark Global Defense &bull; F.R.I.D.A.Y. Tactical OS
-        </p>
-      </div>
+        <p className="boot-sequence-subtitle">STARK DEFENSE NETWORK</p>
 
-      {/* Progress readout */}
-      <div className="boot-brand relative z-10 w-full max-w-md px-6">
-        <div className="flex items-center justify-between font-mono-tech text-[11px] mb-2">
-          <span className={breachFlash ? 'text-emerald-400' : 'text-cyan-300'}>
-            {breachFlash ? 'INTRUSION SIGNATURE DETECTED' : 'SYSTEM CALIBRATION'}
-          </span>
-          <span className="text-slate-200 tabular-nums">{progress}%</span>
-        </div>
-        <div className="h-1.5 w-full bg-white/10 overflow-hidden rounded-[1px]">
-          <div
-            className="h-full transition-all duration-100"
-            style={{
-              width: `${progress}%`,
-              background: breachFlash
-                ? 'linear-gradient(90deg, #059669, #00ff88)'
-                : 'linear-gradient(90deg, #0284c7, #00e5ff, #f5a623)',
-              boxShadow: breachFlash
-                ? '0 0 14px rgba(0,255,136,0.85)'
-                : '0 0 14px rgba(0,229,255,0.75)',
-            }}
-          />
-        </div>
-
-        {/* Boot logs */}
-        <div className="mt-5 h-32 flex flex-col justify-end gap-1.5 font-mono-tech text-[11px]">
-          {BOOT_LOGS.slice(0, visibleLogs).map((log) => (
-            <div key={log.id} className="flex items-center gap-2.5">
-              <span
-                className={`px-1.5 py-0.5 text-[9px] font-semibold tracking-wider border ${
-                  log.warn
-                    ? 'border-emerald-400/60 text-emerald-300 bg-emerald-500/15'
-                    : 'border-cyan-400/35 text-cyan-300 bg-cyan-500/10'
-                }`}
-              >
-                {log.tag}
-              </span>
-              <span className={log.warn ? 'text-emerald-200' : 'text-slate-300/90'}>
-                {log.text}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Brief Doom Threat Flash Banner */}
-      <div className="boot-breach-banner opacity-0 scale-95 pointer-events-none fixed inset-x-0 top-1/2 -translate-y-1/2 z-20 flex justify-center px-4">
-        <div className="flex items-center gap-3 px-6 py-3 border border-emerald-400/70 bg-[#03120a]/95 shadow-[0_0_40px_rgba(0,255,136,0.4)]">
-          <DoomCrest className="w-7 h-7 text-emerald-400" />
-          <div className="flex items-center gap-2 font-display text-sm sm:text-base tracking-[0.26em] text-emerald-300">
-            <ShieldAlert className="w-4 h-4 text-rose-400" />
-            OMEGA ALERT: DOOM SIGNATURE
+        <div className="boot-sequence-core">
+          <div className="boot-sequence-core-readout" aria-hidden="true">
+            <span>GRID</span>
+            <span>LOCAL</span>
+          </div>
+          <ReactorIndicator progress={progress} online={mapReady} failed={Boolean(mapError)} />
+          <div className="boot-sequence-core-readout" aria-hidden="true">
+            <span>MAP</span>
+            <span>{mapError ? 'ERROR' : mapReady ? 'READY' : 'INIT'}</span>
           </div>
         </div>
-      </div>
 
-      {/* Skip control */}
-      <button
-        onClick={handleSkip}
-        className="absolute bottom-7 right-7 z-20 inline-flex items-center gap-2 px-3.5 py-1.5 font-mono-tech text-[11px] tracking-[0.2em] uppercase text-slate-300 hover:text-cyan-200 border border-white/15 hover:border-cyan-400/50 bg-black/40 backdrop-blur-sm transition-colors cursor-pointer"
-      >
-        <span>Skip Intro</span>
-        <SkipForward className="w-3.5 h-3.5" />
-      </button>
+        <div className="boot-sequence-status">
+          <span className={mapError ? 'boot-sequence-status--error' : ''}>
+            {mapError ? 'TACTICAL MAP ENGINE FAILED' : mapReady ? 'A.E.G.I.S. SYSTEM ONLINE' : 'INITIALIZING LOCAL SYSTEMS'}
+          </span>
+          <span>{progress}%</span>
+        </div>
+        <div
+          className="boot-sequence-progress"
+          role="progressbar"
+          aria-label="Initialization stages complete"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          {Array.from({ length: SEGMENT_COUNT }, (_, index) => (
+            <span
+              key={index}
+              className={index < Math.ceil((progress / 100) * SEGMENT_COUNT) ? 'is-lit' : ''}
+              style={{ '--boot-progress-color': mapError ? '#d33a3a' : '#7fc4ee' } as React.CSSProperties}
+            />
+          ))}
+        </div>
+
+        <section className="boot-sequence-log" aria-label="Initialization log">
+          <div className="boot-sequence-log-title">
+            <span>INITIALIZATION LOG</span>
+            <span>{mapError ? 'FAULT' : mapReady ? 'COMPLETE' : 'RUNNING'}</span>
+          </div>
+          {stages.map((stage, index) => (
+            <div
+              key={stage.tag}
+              className={`boot-sequence-log-line ${stage.status === 'FAILED' ? 'is-failed' : ''}`}
+              style={{ '--boot-line-index': index } as React.CSSProperties}
+            >
+              <span className="boot-sequence-log-tag">[{stage.tag}]</span>
+              <span className="boot-sequence-log-text">{stage.text}</span>
+              <span className="boot-sequence-log-result">{stage.status}</span>
+            </div>
+          ))}
+          {mapReady && (
+            <div className="boot-sequence-log-line is-online">
+              <span className="boot-sequence-log-tag">[SYS]</span>
+              <span className="boot-sequence-log-text">A.E.G.I.S. SYSTEM ONLINE</span>
+              <span className="boot-sequence-log-result">READY</span>
+            </div>
+          )}
+        </section>
+
+        {mapError && (
+          <div className="boot-sequence-error" role="alert">
+            <p>TACTICAL MAP INITIALIZATION FAILED</p>
+            <p>{mapError}</p>
+            <button type="button" onClick={onRetry}>
+              [RETRY MAP ENGINE]
+            </button>
+            <button type="button" onClick={onComplete}>
+              [OPEN CONSOLE WITHOUT MAP]
+            </button>
+          </div>
+        )}
+
+        <p className="boot-sequence-provenance">
+          MAP TILES USE AN OPTIONAL EXTERNAL SERVICE / THREAT &amp; EVACUATION DATA ARE SIMULATED
+        </p>
+      </main>
+
+      {!mapError && !mapReady && (
+        <button
+          type="button"
+          className="boot-sequence-continue"
+          onClick={onComplete}
+        >
+          [CONTINUE TO CONSOLE]
+        </button>
+      )}
     </div>
   )
 }

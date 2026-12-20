@@ -623,6 +623,336 @@ body,
 .crt-screen-surface {
   background-color: rgba(11, 18, 48, 0.88);
 }
+
+.boot-sequence {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: auto;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background:
+    linear-gradient(rgba(63, 143, 196, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(63, 143, 196, 0.035) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 43%, #111d3b 0%, #080e22 46%, #050916 100%);
+  background-size: 32px 32px, 32px 32px, auto;
+  color: #ffe3b0;
+  opacity: 1;
+  transition: opacity 360ms ease, visibility 360ms ease;
+}
+
+.boot-sequence--leaving {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-sequence-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 50%, rgba(3, 6, 16, 0.12) 50%);
+  background-size: 100% 4px;
+  opacity: 0.24;
+}
+
+.boot-sequence-frame {
+  position: fixed;
+  left: max(1rem, env(safe-area-inset-left));
+  right: max(1rem, env(safe-area-inset-right));
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(127, 196, 238, 0.48), transparent);
+  pointer-events: none;
+}
+
+.boot-sequence-frame--top {
+  top: max(3.1rem, calc(env(safe-area-inset-top) + 2.1rem));
+}
+
+.boot-sequence-frame--bottom {
+  bottom: max(3.1rem, calc(env(safe-area-inset-bottom) + 2.1rem));
+}
+
+.boot-sequence-header {
+  z-index: 1;
+  display: flex;
+  width: min(100%, 70rem);
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  color: #7fc4ee;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.42rem, 0.8vw, 0.58rem);
+  letter-spacing: 0.06em;
+}
+
+.boot-sequence-mode {
+  color: rgba(255, 227, 176, 0.62);
+  text-align: right;
+}
+
+.boot-sequence-main {
+  z-index: 1;
+  display: flex;
+  width: min(100%, 35rem);
+  flex-direction: column;
+  align-items: center;
+  margin: auto;
+  padding: 1rem 0;
+}
+
+.boot-sequence-wordmark {
+  width: min(14rem, 58vw);
+  max-height: 4.5rem;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0 12px rgba(127, 196, 238, 0.2));
+}
+
+.boot-sequence-subtitle {
+  margin: 0.7rem 0 0;
+  color: #7fc4ee;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.54rem, 1.4vw, 0.75rem);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+.boot-sequence-core {
+  display: grid;
+  grid-template-columns: minmax(3rem, 1fr) 8.5rem minmax(3rem, 1fr);
+  align-items: center;
+  gap: clamp(0.7rem, 4vw, 2rem);
+  width: min(100%, 25rem);
+  margin: 1rem 0 0.65rem;
+}
+
+.boot-reactor-indicator {
+  display: block;
+  width: 8.5rem;
+  max-width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 9px rgba(127, 196, 238, 0.16));
+}
+
+.boot-reactor-rotor {
+  transform-origin: 50px 50px;
+  animation: boot-reactor-rotate 32s linear infinite;
+}
+
+.boot-sequence-core-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: rgba(127, 196, 238, 0.58);
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.43rem;
+  text-align: center;
+}
+
+.boot-sequence-status {
+  display: flex;
+  width: min(100%, 22rem);
+  justify-content: space-between;
+  gap: 1rem;
+  color: #7fc4ee;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.48rem, 1vw, 0.6rem);
+}
+
+.boot-sequence-status--error {
+  color: #ff7777;
+}
+
+.boot-sequence-progress {
+  display: grid;
+  width: min(100%, 22rem);
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  margin-top: 0.6rem;
+}
+
+.boot-sequence-progress span {
+  height: 5px;
+  border: 1px solid #1b294c;
+  background: #0c1430;
+}
+
+.boot-sequence-progress span.is-lit {
+  border-color: var(--boot-progress-color);
+  background: var(--boot-progress-color);
+  box-shadow: 0 0 5px rgba(127, 196, 238, 0.35);
+}
+
+.boot-sequence-log {
+  width: min(100%, 28rem);
+  margin-top: 1.2rem;
+  border-top: 1px solid rgba(63, 143, 196, 0.55);
+  border-bottom: 1px solid rgba(63, 143, 196, 0.35);
+  padding: 0.65rem 0;
+  font-family: "VT323", ui-monospace, monospace;
+  font-size: clamp(0.9rem, 2vw, 1.08rem);
+}
+
+.boot-sequence-log-title,
+.boot-sequence-log-line {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.boot-sequence-log-title {
+  margin-bottom: 0.38rem;
+  color: rgba(127, 196, 238, 0.72);
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.42rem;
+}
+
+.boot-sequence-log-title span:last-child,
+.boot-sequence-log-result {
+  text-align: right;
+}
+
+.boot-sequence-log-line {
+  min-height: 1.25rem;
+  color: rgba(255, 227, 176, 0.88);
+  animation: boot-log-reveal 260ms both;
+  animation-delay: calc(var(--boot-line-index, 0) * 55ms);
+}
+
+.boot-sequence-log-tag {
+  color: #7fc4ee;
+}
+
+.boot-sequence-log-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.boot-sequence-log-result {
+  color: #4caf6a;
+  font-size: 0.88em;
+}
+
+.boot-sequence-log-line.is-failed .boot-sequence-log-result,
+.boot-sequence-log-line.is-failed .boot-sequence-log-tag,
+.boot-sequence-error {
+  color: #ff7777;
+}
+
+.boot-sequence-log-line.is-online {
+  color: #b8f4ca;
+}
+
+.boot-sequence-provenance {
+  max-width: 29rem;
+  margin: 0.8rem 0 0;
+  color: rgba(255, 227, 176, 0.52);
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(0.35rem, 0.75vw, 0.46rem);
+  line-height: 1.8;
+  text-align: center;
+}
+
+.boot-sequence-error {
+  display: grid;
+  width: min(100%, 28rem);
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+  padding: 0.65rem;
+  border: 1px solid #d33a3a;
+  background: rgba(41, 12, 24, 0.82);
+  font-family: "VT323", ui-monospace, monospace;
+  font-size: 1rem;
+}
+
+.boot-sequence-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.boot-sequence-error p:first-child {
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.48rem;
+  line-height: 1.7;
+}
+
+.boot-sequence-error button,
+.boot-sequence-continue {
+  align-self: center;
+  border: 1px solid #3f8fc4;
+  padding: 0.55rem 0.7rem;
+  background: #0b1230;
+  color: #ffe3b0;
+  font-family: "Press Start 2P", monospace;
+  font-size: 0.48rem;
+  cursor: pointer;
+}
+
+.boot-sequence-error button:hover,
+.boot-sequence-continue:hover {
+  border-color: #ffe3b0;
+}
+
+.boot-sequence-continue {
+  z-index: 1;
+  margin: 0.5rem 0 0.2rem;
+}
+
+@keyframes boot-reactor-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boot-log-reveal {
+  from { opacity: 0.2; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 520px) {
+  .boot-sequence-header {
+    font-size: 0.38rem;
+  }
+
+  .boot-sequence-core {
+    grid-template-columns: 2rem 7rem 2rem;
+    justify-content: center;
+    gap: 0.65rem;
+  }
+
+  .boot-reactor-indicator {
+    width: 7rem;
+  }
+
+  .boot-sequence-core-readout {
+    font-size: 0.36rem;
+  }
+
+  .boot-sequence-log-title {
+    font-size: 0.36rem;
+  }
+
+  .boot-sequence-log {
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot-reactor-rotor,
+  .boot-sequence-log-line {
+    animation: none;
+  }
+
+  .boot-sequence,
+  .boot-sequence--leaving {
+    transition: none;
+  }
+}
 [data-theme="doom"] .crt-screen-surface {
   background-color: rgba(7, 22, 15, 0.9);
 }

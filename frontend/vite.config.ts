@@ -9,7 +9,6 @@ export default defineConfig({
       output: {
         manualChunks: {
           leaflet: ['leaflet'],
-          gsap: ['gsap'],
         },
       },
     },

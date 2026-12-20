@@ -42,6 +42,8 @@ export interface UserLocationState {
 }
 
 interface TacticalMapProps {
+  onMapReady: () => void
+  onMapInitError: (error: Error) => void
   threats: ThreatNode[]
   shelters: ShelterSite[]
   safeZones: SafeZone[]
@@ -82,6 +84,8 @@ const OSM_TILES = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
 const OSM_ATTRIBUTION = '&copy; OpenStreetMap contributors'
 
 export const TacticalMap: React.FC<TacticalMapProps> = ({
+  onMapReady,
+  onMapInitError,
   threats,
   shelters,
   safeZones,
@@ -146,94 +150,123 @@ export const TacticalMap: React.FC<TacticalMapProps> = ({
 
   // Initialize Leaflet map once
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return
+    if (mapRef.current) return
 
-    const map = L.map(containerRef.current, {
-      center: [34, 10],
-      zoom: 3,
-      minZoom: 2,
-      maxZoom: 18,
-      zoomControl: false,
-      attributionControl: true,
-    })
-
-    L.tileLayer(OSM_TILES, {
-      attribution: OSM_ATTRIBUTION,
-      maxZoom: 19,
-      className: 'aegis-retro-tiles',
-    }).addTo(map)
-
-    mapRef.current = map
-    ;['zones', 'roads', 'routes', 'markers'].forEach((name) => {
-      layerGroupsRef.current[name] = L.layerGroup().addTo(map)
-    })
-    userLocLayerRef.current = L.layerGroup().addTo(map)
-
-    map.on('click', (e: L.LeafletMouseEvent) => {
-      const wrapped = map.wrapLatLng(e.latlng)
-      if (originPickRef.current) {
-        onOriginPickRef.current(wrapped.lat, wrapped.lng)
-        return
-      }
-      if (destPickRef.current) {
-        onDestPickRef.current(wrapped.lat, wrapped.lng)
-        return
-      }
-      if (sosDropRef.current) {
-        onMapClickRef.current(wrapped.lat, wrapped.lng)
-      }
-    })
-
-    const emitViewport = () => {
-      const c = map.wrapLatLng(map.getCenter())
-      const b = map.getBounds()
-      const rawWest = b.getWest()
-      const rawEast = b.getEast()
-      const lngSpan = rawEast - rawWest
-      const minWrap = Math.floor((rawWest + 180) / 360)
-      const maxWrap = Math.floor((rawEast + 180) / 360)
-      const nextKey = `${minWrap}:${maxWrap}`
-      setWorldSpanKey((prev) => (prev === nextKey ? prev : nextKey))
-
-      const nextBounds: MapBounds = {
-        north: b.getNorth(),
-        south: b.getSouth(),
-        east: c.lng + lngSpan / 2,
-        west: c.lng - lngSpan / 2,
-      }
-      setCurrentBounds(nextBounds)
-
-      onViewportRef.current({
-        center: { lat: c.lat, lng: c.lng },
-        zoom: map.getZoom(),
-        bounds: nextBounds,
-      })
+    const container = containerRef.current
+    if (!container) {
+      onMapInitError(new Error('Tactical map container was not mounted.'))
+      return
     }
 
-    map.on('move', emitViewport)
-    map.on('zoom', emitViewport)
-    map.on('moveend', emitViewport)
-    emitViewport()
+    let map: L.Map | null = null
+    let resizeObserver: ResizeObserver | null = null
+    let emitViewport: (() => void) | null = null
 
-    const ro = new ResizeObserver(() => {
-      map.invalidateSize()
+    try {
+      map = L.map(container, {
+        center: [34, 10],
+        zoom: 3,
+        minZoom: 2,
+        maxZoom: 18,
+        zoomControl: false,
+        attributionControl: true,
+      })
+
+      L.tileLayer(OSM_TILES, {
+        attribution: OSM_ATTRIBUTION,
+        maxZoom: 19,
+        className: 'aegis-retro-tiles',
+      }).addTo(map)
+
+      mapRef.current = map
+      ;['zones', 'roads', 'routes', 'markers'].forEach((name) => {
+        layerGroupsRef.current[name] = L.layerGroup().addTo(map!)
+      })
+      userLocLayerRef.current = L.layerGroup().addTo(map)
+
+      map.on('click', (e: L.LeafletMouseEvent) => {
+        const wrapped = map!.wrapLatLng(e.latlng)
+        if (originPickRef.current) {
+          onOriginPickRef.current(wrapped.lat, wrapped.lng)
+          return
+        }
+        if (destPickRef.current) {
+          onDestPickRef.current(wrapped.lat, wrapped.lng)
+          return
+        }
+        if (sosDropRef.current) {
+          onMapClickRef.current(wrapped.lat, wrapped.lng)
+        }
+      })
+
+      emitViewport = () => {
+        const currentMap = mapRef.current
+        if (!currentMap) return
+        const c = currentMap.wrapLatLng(currentMap.getCenter())
+        const b = currentMap.getBounds()
+        const rawWest = b.getWest()
+        const rawEast = b.getEast()
+        const lngSpan = rawEast - rawWest
+        const minWrap = Math.floor((rawWest + 180) / 360)
+        const maxWrap = Math.floor((rawEast + 180) / 360)
+        const nextKey = `${minWrap}:${maxWrap}`
+        setWorldSpanKey((prev) => (prev === nextKey ? prev : nextKey))
+
+        const nextBounds: MapBounds = {
+          north: b.getNorth(),
+          south: b.getSouth(),
+          east: c.lng + lngSpan / 2,
+          west: c.lng - lngSpan / 2,
+        }
+        setCurrentBounds(nextBounds)
+
+        onViewportRef.current({
+          center: { lat: c.lat, lng: c.lng },
+          zoom: currentMap.getZoom(),
+          bounds: nextBounds,
+        })
+      }
+
+      map.on('move', emitViewport)
+      map.on('zoom', emitViewport)
+      map.on('moveend', emitViewport)
       emitViewport()
-    })
-    ro.observe(containerRef.current)
 
-    return () => {
-      map.off('move', emitViewport)
-      map.off('zoom', emitViewport)
-      map.off('moveend', emitViewport)
-      ro.disconnect()
+      resizeObserver = new ResizeObserver(() => {
+        map?.invalidateSize()
+        emitViewport?.()
+      })
+      resizeObserver.observe(container)
+      onMapReady()
+    } catch (error) {
+      resizeObserver?.disconnect()
       userLocLayerRef.current?.clearLayers()
       userLocLayerRef.current = null
-      Object.values(layerGroupsRef.current).forEach((g) => g.clearLayers())
+      Object.values(layerGroupsRef.current).forEach((group) => group.clearLayers())
       layerGroupsRef.current = {}
-      map.remove()
+      map?.remove()
+      mapRef.current = null
+      onMapInitError(
+        error instanceof Error ? error : new Error('Leaflet map initialization failed.'),
+      )
+      return
+    }
+
+    return () => {
+      if (emitViewport && map) {
+        map.off('move', emitViewport)
+        map.off('zoom', emitViewport)
+        map.off('moveend', emitViewport)
+      }
+      resizeObserver?.disconnect()
+      userLocLayerRef.current?.clearLayers()
+      userLocLayerRef.current = null
+      Object.values(layerGroupsRef.current).forEach((group) => group.clearLayers())
+      layerGroupsRef.current = {}
+      map?.remove()
       mapRef.current = null
     }
-  }, [])
+  }, [onMapInitError, onMapReady])
 
   // Smooth fly-to or instant pan viewport target (radar click/drag & presets)
   useEffect(() => {
