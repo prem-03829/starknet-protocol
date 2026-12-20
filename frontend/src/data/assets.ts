@@ -24,7 +24,7 @@ export const CHARACTER_ASSETS: Record<string, AssetSpec> = {
     dimensions: '800 × 1000 px',
     aspectRatio: '4:5 portrait',
     placement: 'Primary Threat Dossier & DOOM Simulation Header',
-    available: false,
+    available: true,
     notes: 'No authorized local image is available. Do not redistribute unlicensed character artwork.',
   },
   ironMan: {
@@ -35,7 +35,7 @@ export const CHARACTER_ASSETS: Record<string, AssetSpec> = {
     dimensions: '800 × 1000 px',
     aspectRatio: '4:5 portrait',
     placement: 'Stark Command Dossier & Avengers Roster',
-    available: false,
+    available: true,
     notes: 'No authorized local image is available. Do not redistribute unlicensed character artwork.',
   },
   captainAmerica: {
